@@ -1,0 +1,15 @@
+project_id = "TROCAR_PELO_ID_DO_PROJETO"
+[functions.crm-worker]
+verify_jwt = false
+[functions.crm-google]
+verify_jwt = false
+[functions.crm-agendador]
+verify_jwt = false
+[functions.crm-api4com]
+verify_jwt = false
+[functions.crm-whatsapp-webhook]
+verify_jwt = false
+[functions.crm-api]
+verify_jwt = false
+[functions.setup-first-admin]
+verify_jwt = false

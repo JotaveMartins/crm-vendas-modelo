@@ -1,0 +1,137 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    /* Tema: azul-marinho escuro com destaque ciano */
+    --background: 222 47% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 10%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 173 80% 60%;
+    --primary-foreground: 222 47% 6%;
+
+    --secondary: 222 47% 14%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 222 30% 16%;
+    --muted-foreground: 215 20% 60%;
+
+    --accent: 222 40% 14%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 222 30% 18%;
+    --input: 222 30% 18%;
+    --ring: 173 80% 60%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 222 47% 5%;
+    --sidebar-foreground: 210 40% 90%;
+    --sidebar-primary: 173 80% 60%;
+    --sidebar-primary-foreground: 222 47% 6%;
+    --sidebar-accent: 222 47% 12%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 222 30% 14%;
+    --sidebar-ring: 173 80% 60%;
+
+    --success: 142 76% 46%;
+    --success-foreground: 222 47% 6%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 222 47% 6%;
+    --info: 199 89% 48%;
+    --info-foreground: 222 47% 6%;
+
+    --chart-1: 173 80% 60%;
+    --chart-2: 199 89% 48%;
+    --chart-3: 265 85% 65%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 330 80% 60%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(173 80% 60%) 0%, hsl(199 89% 48%) 100%);
+    --gradient-glow: radial-gradient(ellipse at 50% 0%, hsl(173 80% 60% / 0.12) 0%, transparent 60%);
+    --shadow-glow: 0 0 20px hsl(173 80% 60% / 0.25);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+
+  select,
+  select option {
+    background-color: hsl(222 47% 10%);
+    color: hsl(210 40% 98%);
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: var(--gradient-primary);
+  }
+
+  .bg-gradient-primary {
+    background-image: var(--gradient-primary);
+  }
+
+  .bg-gradient-glow {
+    background-image: var(--gradient-glow);
+  }
+
+  .shadow-glow {
+    box-shadow: var(--shadow-glow);
+  }
+}
+
+/* Números legíveis: substitui a fonte monoespaçada do sistema pela fonte do painel com algarismos alinhados */
+.font-mono {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Barras de rolagem: só a vertical, como uma linha fina em azul turquesa. A horizontal fica escondida. */
+/* Firefox não tem ::-webkit-scrollbar. No Chrome as propriedades padrão desligariam o estilo abaixo. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary)) transparent;
+  }
+}
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 0;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--primary));
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-button {
+  display: none;
+}
+[data-sidebar="content"] {
+  overflow-x: hidden;
+}

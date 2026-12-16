@@ -1,0 +1,31 @@
+# Instalar o CRM para um cliente
+
+Tempo estimado do lado de quem instala: 30 minutos, mais o treinamento.
+
+## 1. Repositório
+- Criar um repositório privado para o cliente e copiar o conteúdo deste modelo (sem o histórico, se preferir).
+- Trocar `src/config/marca.ts` (nome e subtítulo) e `src/assets/logo.png`.
+
+## 2. Projeto na Lovable
+- Na conta Lovable do cliente: criar o projeto a partir do repositório do GitHub e ativar o Lovable Cloud.
+- Mandar a mensagem de `docs/mensagem-lovable-instalacao.md`. Ela aplica as migrações, publica as funções e pede o token do Pipedrive pelo formulário seguro.
+
+## 3. Primeiro acesso
+- Abrir o site publicado. Sem nenhum administrador, a tela de login mostra "Criar administrador". Criar com o e-mail do responsável.
+- Configurações > Estrutura do Pipedrive: "Ver o que será copiado" mostra funis, etapas (com o código de cada uma), campos, etiquetas, motivos de perda e usuários. Conferir e clicar "Copiar estrutura".
+- Usuários: criar cada vendedor com o mesmo e-mail do Pipedrive e a permissão "Funil e atividades".
+- Configurações > Importar do Pipedrive > "Atualizar do Pipedrive". Pode repetir quantas vezes quiser.
+
+## 4. Automações do cliente
+- As automações do Pipedrive não saem pela API. Ler na tela do Pipedrive (Automações) e gravar numa migração do cliente, `supabase/migrations/<data>_cliente_automacoes.sql`, no formato de `crm_automations` (gatilho, condições e ações em JSON). Os códigos das etapas são os mostrados no configurador.
+- Se o relatório de pré-vendas precisar de outras etapas como marcos, gravar em `crm_settings` a chave `relatorio_marcos`, por exemplo `{"leads": "E", "cadencia": "C", "agendadas": "RA", "realizadas": "RR"}`.
+- Campos obrigatórios por etapa: Configurações > Funis e etapas.
+
+## 5. Virada
+- Seguir a tela Virada (menu Vendas). No dia: importar de novo, desligar as automações no Pipedrive e ligar "Automações ligadas" no CRM.
+
+## Extras (orçados à parte)
+- Google Agenda e agendador: segredos `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`, URI de retorno `<url do projeto>/functions/v1/crm-google`.
+- WhatsApp oficial: `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`.
+- API4com: `API4COM_TOKEN`, `API4COM_WEBHOOK_SECRET`.
+- API para o n8n: `CRM_VENDAS_API_KEY`, endereço `<url do projeto>/functions/v1/crm-api`, credencial Header Auth com header `x-api-key`.
