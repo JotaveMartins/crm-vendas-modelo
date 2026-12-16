@@ -53,15 +53,21 @@ export default function VendasConfig() {
     if (error) toast.error(error.message); else { toast.success("Salvo"); refresh(); }
   };
   // Configurador: lê funis, etapas, campos, etiquetas e motivos de perda do Pipedrive.
-  const [estrutura, setEstrutura] = useState<{ resumo: string[]; usuarios: { nome: string; email: string }[]; aplicado: boolean } | null>(null);
+  const [estrutura, setEstrutura] = useState<{
+    resumo: string[]; usuarios: { nome: string; email: string }[]; aplicado: boolean; funis: { id: number; nome: string }[];
+  } | null>(null);
+  const [funisEscolhidos, setFunisEscolhidos] = useState<number[] | null>(null);
   const [lendo, setLendo] = useState(false);
-  const lerEstrutura = async (aplicar: boolean) => {
+  const lerEstrutura = async (aplicar: boolean, funis: number[] | null = funisEscolhidos) => {
     setLendo(true);
     try {
-      const { data, error } = await supabase.functions.invoke("crm-import-pipedrive", { body: { estrutura: true, aplicar } });
+      const { data, error } = await supabase.functions.invoke("crm-import-pipedrive", {
+        body: { estrutura: true, aplicar, ...(funis ? { funis } : {}) },
+      });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error ?? "Falhou");
-      setEstrutura({ resumo: data.resumo ?? [], usuarios: data.usuarios ?? [], aplicado: !!data.aplicado });
+      setEstrutura({ resumo: data.resumo ?? [], usuarios: data.usuarios ?? [], aplicado: !!data.aplicado, funis: data.funis?.todos ?? [] });
+      setFunisEscolhidos(data.funis?.escolhidos ?? null);
       if (aplicar) { toast.success("Estrutura copiada do Pipedrive"); refresh(); }
     } catch (e) {
       toast.error((e as Error).message);
@@ -117,6 +123,33 @@ export default function VendasConfig() {
                   <Button variant="outline" onClick={() => lerEstrutura(false)} disabled={lendo}>{lendo ? "Lendo..." : "Ver o que será copiado"}</Button>
                   <Button onClick={() => lerEstrutura(true)} disabled={lendo || !estrutura}>Copiar estrutura</Button>
                 </div>
+                {estrutura && estrutura.funis.length > 1 && (
+                  <div className="rounded-md border p-3 text-sm">
+                    <p className="mb-2 font-medium">Funis que vêm para o CRM</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {estrutura.funis.map((f) => {
+                        const marcado = (funisEscolhidos ?? []).includes(f.id);
+                        return (
+                          <label key={f.id} className="flex items-center gap-2">
+                            <Checkbox
+                              checked={marcado}
+                              disabled={lendo}
+                              onCheckedChange={(v) => {
+                                const atual = funisEscolhidos ?? [];
+                                const prox = v ? [...atual, f.id] : atual.filter((x) => x !== f.id);
+                                if (!prox.length) return;
+                                setFunisEscolhidos(prox);
+                                lerEstrutura(false, prox);
+                              }}
+                            />
+                            {f.nome}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-muted-foreground">Negócios, atividades e anotações dos funis desmarcados não são importados.</p>
+                  </div>
+                )}
                 {estrutura && (
                   <div className="rounded-md border bg-muted/30 p-3 text-sm">
                     <p className="mb-1 font-medium">{estrutura.aplicado ? "Copiado:" : "Plano:"}</p>

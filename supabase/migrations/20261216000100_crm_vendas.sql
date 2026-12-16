@@ -692,6 +692,8 @@ BEGIN
       (r ->> 'owner_id')::uuid, r ->> 'location', r ->> 'meet_url', r ->> 'recording_url', coalesce(r ->> 'source', 'pipedrive'),
       coalesce((r ->> 'created_at')::timestamptz, now()), (r ->> 'deleted_at')::timestamptz, (r ->> 'id')::bigint
     FROM jsonb_array_elements(_rows) r
+    -- Atividade de negócio que não veio (funil fora da importação) fica de fora.
+    WHERE r ->> 'deal_id' IS NULL OR EXISTS (SELECT 1 FROM public.crm_deals d WHERE d.id = (r ->> 'deal_id')::bigint)
     ON CONFLICT (id) DO UPDATE SET deal_id = EXCLUDED.deal_id, person_id = EXCLUDED.person_id, type = EXCLUDED.type,
       subject = EXCLUDED.subject, note = EXCLUDED.note, due_date = EXCLUDED.due_date, due_time = EXCLUDED.due_time,
       duration_min = EXCLUDED.duration_min, done = EXCLUDED.done, done_at = EXCLUDED.done_at,
@@ -706,6 +708,7 @@ BEGIN
       coalesce(r ->> 'content', ''), coalesce((r ->> 'pinned')::boolean, false),
       coalesce((r ->> 'created_at')::timestamptz, now()), (r ->> 'deleted_at')::timestamptz, (r ->> 'id')::bigint
     FROM jsonb_array_elements(_rows) r
+    WHERE r ->> 'deal_id' IS NULL OR EXISTS (SELECT 1 FROM public.crm_deals d WHERE d.id = (r ->> 'deal_id')::bigint)
     ON CONFLICT (id) DO UPDATE SET deal_id = EXCLUDED.deal_id, person_id = EXCLUDED.person_id, content = EXCLUDED.content,
       pinned = EXCLUDED.pinned, deleted_at = EXCLUDED.deleted_at;
   ELSE

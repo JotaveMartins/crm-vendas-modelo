@@ -74,12 +74,23 @@ Deno.serve(async (req) => {
         pd("/v1/pipelines", token), pd("/v1/stages", token), pd("/v1/dealFields?limit=500", token), pd("/v1/users", token),
       ]);
       const { data: atuais } = await admin.from("crm_fields").select("key, pipedrive_key");
+      // Funis escolhidos: os que vierem no pedido; senão, os salvos na última cópia; senão, todos.
+      const todosFunis = ((pipelines.data ?? []) as Raw[]).map((p) => ({ id: Number(p.id), nome: String(p.name ?? "").trim() }));
+      const { data: salvos } = await admin.from("crm_settings").select("value").eq("key", "import_funis").maybeSingle();
+      const pedidos: number[] = Array.isArray(body?.funis)
+        ? body.funis.map(Number).filter(Number.isFinite)
+        : Array.isArray(salvos?.value) ? (salvos!.value as unknown[]).map(Number).filter(Number.isFinite) : [];
+      const escolhidos = pedidos.filter((id) => todosFunis.some((f) => f.id === id));
       const plano = planejarEstrutura(
-        { pipelines: pipelines.data ?? [], stages: stages.data ?? [], dealFields: dealFields.data ?? [], users: users.data ?? [] },
+        {
+          pipelines: ((pipelines.data ?? []) as Raw[]).filter((p) => !escolhidos.length || escolhidos.includes(Number(p.id))),
+          stages: stages.data ?? [], dealFields: dealFields.data ?? [], users: users.data ?? [],
+        },
         atuais ?? [],
       );
       const usuarios = ((users.data ?? []) as Raw[]).filter((u) => u.active_flag !== false).map((u) => ({ nome: u.name, email: u.email }));
-      if (body?.aplicar !== true) return json({ success: true, aplicado: false, resumo: resumoDoPlano(plano), usuarios, plano });
+      const escolhaFunis = { todos: todosFunis, escolhidos: escolhidos.length ? escolhidos : todosFunis.map((f) => f.id) };
+      if (body?.aplicar !== true) return json({ success: true, aplicado: false, resumo: resumoDoPlano(plano), usuarios, funis: escolhaFunis, plano });
 
       const ok = (r: { error: { message: string } | null }, o: string) => { if (r.error) throw new Error(`${o}: ${r.error.message}`); };
       ok(await admin.from("crm_pipelines").upsert(plano.pipelines, { onConflict: "pipedrive_id" }), "funis");
@@ -96,7 +107,9 @@ Deno.serve(async (req) => {
       // Endereço das funções deste projeto (usado pelo worker e pelos webhooks internos).
       ok(await admin.from("crm_secrets").update({ value: `${supabaseUrl}/functions/v1`, updated_at: new Date().toISOString() })
         .eq("key", "functions_url").eq("value", ""), "endereço das funções");
-      return json({ success: true, aplicado: true, resumo: resumoDoPlano(plano), usuarios });
+      // A importação só traz negócios das etapas copiadas; guardamos a escolha para as próximas rodadas.
+      ok(await admin.from("crm_settings").upsert({ key: "import_funis", value: escolhidos, updated_at: new Date().toISOString() }), "funis escolhidos");
+      return json({ success: true, aplicado: true, resumo: resumoDoPlano(plano), usuarios, funis: escolhaFunis });
     } catch (e) {
       return json({ success: false, error: e instanceof Error ? e.message : String(e) }, 500);
     }

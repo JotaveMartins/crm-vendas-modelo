@@ -37,4 +37,22 @@ EXCEPTION WHEN insufficient_privilege THEN RAISE NOTICE 'ok: anon sem acesso';
 END $$;
 SELECT public.precisa_primeiro_admin() AS anon_ve_so_isto;
 RESET ROLE;
+-- Automações extras: pós-venda abre negócio em outro funil; perda com motivo cria tarefa com hora.
+INSERT INTO public.crm_pipelines (name, position, pipedrive_id) VALUES ('Recompra', 2, 4);
+INSERT INTO public.crm_stages (pipeline_id, name, code, position, pipedrive_id)
+SELECT p.id, 'Entrada', 'E2', 1, 40 FROM public.crm_pipelines p WHERE p.pipedrive_id = 4;
+INSERT INTO public.crm_settings (key, value) VALUES ('automacoes_ativas', 'true') ON CONFLICT (key) DO UPDATE SET value = 'true';
+INSERT INTO public.crm_automations (name, trigger, conditions, actions) VALUES
+  ('Pós-venda', '{"event":"deal_updated","field":"status","to":"won"}', '[{"field":"pipeline","op":"eq","value":"Inbound"}]',
+   '[{"type":"duplicate_deal","pipeline":"Recompra","status":"open","value":null,"title":"{{title}} - {{id}}","keep_fields":["segmento"],"set":{"f.canal":"Recompra"}}]'),
+  ('Já possui plano', '{"event":"deal_updated","field":"status","to":"lost"}', '[{"field":"lost_reason","op":"eq","value":"Já possui plano"}]',
+   '[{"type":"create_activity","subject":"Retomar contato","due_days":1,"due_time":"16:30"}]');
+UPDATE public.crm_deals SET status = 'won';
+SELECT d.title LIKE 'Maria - %' AS titulo_ok, p.name = 'Recompra' AS funil_ok, s.code = 'E2' AS etapa_ok, d.status = 'open' AS aberto,
+  d.value = 0 AS valor_zerado, d.fields ->> 'segmento' = 'Varejo' AS campo_ok, d.fields ->> 'canal' = 'Recompra' AS canal_ok,
+  d.fields ? 'entrou_em_e2' AND NOT d.fields ? 'entrou_em_ra' AS datas_ok
+FROM public.crm_deals d JOIN public.crm_pipelines p ON p.id = d.pipeline_id JOIN public.crm_stages s ON s.id = d.stage_id
+WHERE d.origin = 'duplicado';
+UPDATE public.crm_deals SET status = 'lost', lost_reason = 'Já possui plano' WHERE origin = 'duplicado';
+SELECT subject, due_time = '16:30' AS hora_ok FROM public.crm_activities WHERE source = 'automacao';
 ROLLBACK;
