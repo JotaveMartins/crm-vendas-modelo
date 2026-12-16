@@ -76,6 +76,9 @@ export function chavesDosCampos(rotulos: string[], jaUsadas: string[] = []): str
   });
 }
 
+/** pipedrive_key do campo "Empresa" (nome da organização do negócio). */
+export const CAMPO_ORG = "org_id";
+
 /** Tipo do campo no Pipedrive -> tipo no CRM. null = não dá para levar. */
 export function tipoDoCampo(t: string): string | null {
   switch (t) {
@@ -175,6 +178,23 @@ export function planejarEstrutura(
       pipedrive_type: pdType,
     };
   });
+
+  // Organização do Pipedrive vira um campo de texto "Empresa" no negócio (o CRM não tem organizações).
+  const temOrg = input.dealFields.some((f) => f.key === "org_id");
+  const jaTemEmpresa = camposExistentes.some((c) => c.pipedrive_key === CAMPO_ORG);
+  if (temOrg) {
+    const usadas = [...camposExistentes.map((c) => c.key), ...fields.map((f) => f.key)];
+    fields.unshift({
+      key: jaTemEmpresa ? camposExistentes.find((c) => c.pipedrive_key === CAMPO_ORG)!.key : chavesDosCampos(["Empresa"], usadas)[0],
+      label: "Empresa",
+      type: "text",
+      options: [],
+      group_name: "Campos do Pipedrive",
+      position: 99,
+      pipedrive_key: CAMPO_ORG,
+      pipedrive_type: "org",
+    });
+  }
 
   const campoEtiqueta = input.dealFields.find((f) => f.key === "label");
   const labels = ((campoEtiqueta?.options ?? []) as Raw[]).map((o, i) => ({

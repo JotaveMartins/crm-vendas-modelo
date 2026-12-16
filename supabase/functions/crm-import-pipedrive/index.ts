@@ -5,7 +5,7 @@
 // { "conferir": true } só devolve os totais do Pipedrive para comparar na virada.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { planejarEstrutura, resumoDoPlano } from "../_shared/crm-estrutura.ts";
+import { CAMPO_ORG, planejarEstrutura, resumoDoPlano } from "../_shared/crm-estrutura.ts";
 import { labelColor, mapActivity, mapDeal, mapNote, mapPerson, matchOwners, type ImportCtx, type OptionMap, type Raw } from "../_shared/crm-pipedrive.ts";
 
 const corsHeaders = {
@@ -187,9 +187,23 @@ Deno.serve(async (req) => {
       for await (const page of v2("persons", token, since)) { await send("people", page.map(mapPerson)); n += page.length; }
       return n;
     });
+    // Nome da organização vai para o campo "Empresa", se ele existir.
+    const campoEmpresa = (fields ?? []).find((f) => f.pipedrive_key === CAMPO_ORG)?.key ?? null;
+    const empresas = new Map<number, string>();
+    const comEmpresa = (d: Raw) => {
+      const r = mapDeal(d, ctx);
+      const orgId = Number(typeof d.org_id === "object" && d.org_id ? d.org_id.value ?? d.org_id.id : d.org_id);
+      const nome = campoEmpresa ? empresas.get(orgId) : undefined;
+      return nome ? { ...r, fields: { ...r.fields, [campoEmpresa!]: nome } } : r;
+    };
     await run("deals", async (since) => {
+      if (campoEmpresa) {
+        for await (const page of v2("organizations", token, null)) {
+          for (const o of page) if (o.name) empresas.set(Number(o.id), String(o.name).trim());
+        }
+      }
       let n = 0;
-      for await (const page of v2("deals", token, since)) { await send("deals", page.map((d) => mapDeal(d, ctx))); n += page.length; }
+      for await (const page of v2("deals", token, since)) { await send("deals", page.map(comEmpresa)); n += page.length; }
       return n;
     });
     await run("activities", async (since) => {

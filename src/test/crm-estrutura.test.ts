@@ -62,4 +62,13 @@ describe("configurador: estrutura do Pipedrive", () => {
     expect(resumo[1]).toBe("  Inbound: Entrada (E) > Reunião Agendada (RA)");
     expect(resumo.at(-1)).toBe("Fica de fora: Visibilidade (tipo visible_to não existe no CRM)");
   });
+
+  it("leva a organização do negócio para o campo Empresa, sem repetir na segunda rodada", () => {
+    const base = { pipelines: [], stages: [], dealFields: [{ key: "org_id", name: "Organização", field_type: "org" }, { key: H(1), name: "CNPJ", field_type: "varchar" }] };
+    const p1 = planejarEstrutura(base);
+    expect(p1.fields.map((f) => [f.key, f.label, f.pipedrive_key])).toEqual([["empresa", "Empresa", "org_id"], ["cnpj", "CNPJ", H(1)]]);
+    const p2 = planejarEstrutura(base, [{ key: "empresa", pipedrive_key: "org_id" }, { key: "cnpj", pipedrive_key: H(1) }]);
+    expect(p2.fields.map((f) => f.key)).toEqual(["empresa", "cnpj"]);
+    expect(planejarEstrutura({ ...base, dealFields: base.dealFields.slice(1) }).fields.map((f) => f.key)).toEqual(["cnpj"]);
+  });
 });

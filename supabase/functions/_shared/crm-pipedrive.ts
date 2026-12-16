@@ -49,7 +49,7 @@ export function mapCustomFields(custom: Record<string, unknown> | null | undefin
   const out: Record<string, unknown> = {};
   if (!custom) return out;
   for (const def of ctx.fields) {
-    if (!def.pipedrive_key) continue;
+    if (!def.pipedrive_key || def.pipedrive_key === "org_id") continue;
     const v = custom[def.pipedrive_key];
     if (v === null || v === undefined || v === "") continue;
     const opts = ctx.options[def.pipedrive_key] ?? {};
