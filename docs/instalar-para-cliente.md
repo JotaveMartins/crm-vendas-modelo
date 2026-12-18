@@ -8,7 +8,8 @@ Tempo estimado do lado de quem instala: 30 minutos, mais o treinamento.
 
 ## 2. Projeto na Lovable
 - Na conta Lovable do cliente: criar o projeto a partir do repositório do GitHub e ativar o Lovable Cloud.
-- Mandar a mensagem de `docs/mensagem-lovable-instalacao.md`. Ela aplica as migrações, publica as funções e pede o token do Pipedrive pelo formulário seguro.
+- Mandar a mensagem de `docs/mensagem-lovable-instalacao.md`.
+- No Lovable Cloud > Users > Settings: ligar o login por **Email** (projeto novo vem com ele desligado, e aí ninguém consegue entrar) e ligar **Disable sign-up** (só o admin cria usuários). Ela aplica as migrações, publica as funções e pede o token do Pipedrive pelo formulário seguro.
 
 ## 3. Primeiro acesso
 - Abrir o site publicado. Sem nenhum administrador, a tela de login mostra "Criar administrador". Criar com o e-mail do responsável.
