@@ -15,6 +15,17 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Copy, KeyRound, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Navigate } from "react-router-dom";
+import { invokeFn } from "@/hooks/useCrmIntegracoes";
+
+/** Traduz as mensagens mais comuns do cadastro de usuário. */
+function motivoErro(msg: string): string {
+  const m = msg.toLowerCase();
+  if (m.includes("already") && m.includes("registered")) return "Já existe um usuário com esse e-mail.";
+  if (m.includes("pwned") || m.includes("leaked") || m.includes("known to be weak") || m.includes("weak")) return "Senha fraca ou já vazada na internet. Use outra senha, com letras, números e pelo menos 8 caracteres.";
+  if (m.includes("password") && m.includes("at least")) return "A senha é curta demais. Use pelo menos 8 caracteres.";
+  if (m.includes("email") && m.includes("invalid")) return "E-mail inválido.";
+  return msg;
+}
 
 interface UserWithPermissions {
   id: string;
@@ -88,17 +99,21 @@ export default function AdminUsers() {
     }
     setCreating(true);
 
-    const { data, error } = await supabase.functions.invoke("admin-create-user", {
-      body: {
-        email: newEmail,
+    let data: { user_id?: string } | null = null;
+    let erro: string | null = null;
+    try {
+      data = await invokeFn<{ user_id?: string }>("admin-create-user", {
+        email: newEmail.trim(),
         password: newPassword,
         full_name: newName || newEmail,
         permissions: newPerms,
-      },
-    });
+      });
+    } catch (e) {
+      erro = motivoErro(e instanceof Error ? e.message : String(e));
+    }
 
-    if (error || data?.error) {
-      toast.error("Erro ao criar usuário", { description: data?.error || error?.message });
+    if (erro) {
+      toast.error("Erro ao criar usuário", { description: erro });
     } else {
       if (newAdmin && data?.user_id) await definirAdmin(data.user_id, true, false);
       toast.success(newAdmin ? "Administrador criado com sucesso" : "Usuário criado com sucesso");
@@ -210,7 +225,7 @@ export default function AdminUsers() {
                 </div>
                 <div className="space-y-2">
                   <Label>Senha</Label>
-                  <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Mínimo 6 caracteres" required />
+                  <Input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="Mínimo 8 caracteres, com letras e números" required />
                 </div>
                 <div className="space-y-2">
                   <Label>Seções com acesso</Label>
