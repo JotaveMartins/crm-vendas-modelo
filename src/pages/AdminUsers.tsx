@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Copy, KeyRound, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -42,6 +43,7 @@ export default function AdminUsers() {
   const [newName, setNewName] = useState("");
   const [newPerms, setNewPerms] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
+  const [newAdmin, setNewAdmin] = useState(false);
 
   // Nova senha: confirmação e exibição única da senha provisória (nunca salva em lugar nenhum).
   const [resetAlvo, setResetAlvo] = useState<UserWithPermissions | null>(null);
@@ -98,15 +100,29 @@ export default function AdminUsers() {
     if (error || data?.error) {
       toast.error("Erro ao criar usuário", { description: data?.error || error?.message });
     } else {
-      toast.success("Usuário criado com sucesso");
+      if (newAdmin && data?.user_id) await definirAdmin(data.user_id, true, false);
+      toast.success(newAdmin ? "Administrador criado com sucesso" : "Usuário criado com sucesso");
       setDialogOpen(false);
       setNewEmail("");
       setNewPassword("");
       setNewName("");
       setNewPerms([]);
+      setNewAdmin(false);
       fetchUsers();
     }
     setCreating(false);
+  };
+
+  // Admin vê e configura tudo. A pessoa logada não muda o próprio tipo, então sempre sobra pelo menos um admin.
+  const definirAdmin = async (userId: string, admin: boolean, recarregar = true) => {
+    const { error } = admin
+      ? await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", "user")
+          .then(() => supabase.from("user_roles").upsert({ user_id: userId, role: "admin" }, { onConflict: "user_id,role" }))
+      : await supabase.from("user_roles").delete().eq("user_id", userId).eq("role", "admin")
+          .then(() => supabase.from("user_roles").upsert({ user_id: userId, role: "user" }, { onConflict: "user_id,role" }));
+    if (error) toast.error("Não foi possível mudar o tipo: " + error.message);
+    else if (recarregar) toast.success(admin ? "Agora é administrador" : "Agora é usuário comum");
+    if (recarregar) fetchUsers();
   };
 
   const handleTogglePermission = async (userId: string, dashboardKey: string, currentlyHas: boolean) => {
@@ -214,6 +230,13 @@ export default function AdminUsers() {
                     ))}
                   </div>
                 </div>
+                <label className="flex items-start gap-2 cursor-pointer rounded-md border p-3">
+                  <Checkbox checked={newAdmin} onCheckedChange={(v) => setNewAdmin(v === true)} className="mt-0.5" />
+                  <span className="text-sm">
+                    <span className="font-medium">Administrador</span>
+                    <span className="block text-muted-foreground">Vê e configura tudo, inclusive usuários, integrações e automações.</span>
+                  </span>
+                </label>
                 <Button onClick={handleCreateUser} disabled={creating} className="w-full">
                   {creating ? "Criando..." : "Criar Usuário"}
                 </Button>
@@ -252,9 +275,19 @@ export default function AdminUsers() {
                     <TableCell className="font-medium">{u.full_name}</TableCell>
                     <TableCell>{u.email}</TableCell>
                     <TableCell>
-                      <Badge variant={u.role === "admin" ? "default" : "secondary"}>
-                        {u.role === "admin" ? "Admin" : "Usuário"}
-                      </Badge>
+                      {u.id === eu?.id ? (
+                        <Badge variant={u.role === "admin" ? "default" : "secondary"}>
+                          {u.role === "admin" ? "Admin" : "Usuário"}
+                        </Badge>
+                      ) : (
+                        <Select value={u.role === "admin" ? "admin" : "user"} onValueChange={(v) => definirAdmin(u.id, v === "admin")}>
+                          <SelectTrigger className="h-8 w-[110px]"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="user">Usuário</SelectItem>
+                            <SelectItem value="admin">Admin</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      )}
                     </TableCell>
                     {DASHBOARDS.map((d) => (
                       <TableCell key={d.key}>
