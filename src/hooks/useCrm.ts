@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { CrmActivity, CrmCard, CrmDeal, CrmEvent, CrmField, CrmLabel, CrmNote, CrmPerson, CrmPipeline, CrmStage, CrmUser } from "@/lib/crm";
-import { equipeVendas } from "@/lib/crm";
+import { equipeVendas, webhooksEmUso } from "@/lib/crm";
 import type { FiltroRegras, FiltroSalvo } from "@/lib/crmFiltros";
 
 // As tabelas crm_* ainda não estão nos tipos gerados; o acesso segue protegido por RLS (permissão "vendas").
@@ -315,5 +315,17 @@ export function useExcluirFiltro() {
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["crm", "filtros"] }),
     onError: fail,
+  });
+}
+
+/** Webhooks que as automações ligadas usam (some quando nenhuma automação chama webhook). */
+export function useCrmWebhooksEmUso() {
+  return useQuery({
+    queryKey: ["crm", "webhooks-em-uso"],
+    queryFn: async () => {
+      const { data, error } = await crm.from("crm_automations").select("name, enabled, actions");
+      if (error) throw error;
+      return webhooksEmUso((data ?? []) as { name: string; enabled: boolean; actions: unknown }[]);
+    },
   });
 }

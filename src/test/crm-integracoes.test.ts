@@ -3,7 +3,7 @@ import {
   api4comNumber, buildSlots, googleEventBody, guestList, isSlotFree, meetLinkFromEvent, plainText, safeEqual, spInstant, waPhone, whatsappTemplateBody,
   type SchedulerConfig,
 } from "../../supabase/functions/_shared/crm-integracoes";
-import { dayLabel, rangesToText, slotTimeSP, textToRanges, viradaPassos, periodoPreVendas, taxa } from "@/lib/crm";
+import { dayLabel, rangesToText, slotTimeSP, textToRanges, viradaPassos, periodoPreVendas, taxa, webhooksEmUso } from "@/lib/crm";
 
 const cfg: SchedulerConfig = {
   duration_min: 30, slot_step_min: 30, buffer_min: 0, min_notice_hours: 2, days_ahead: 2,
@@ -122,7 +122,7 @@ describe("Edição dos horários do Agendador", () => {
 
 describe("Passo a passo da virada", () => {
   it("marca os automáticos pelo estado e os manuais pelo checklist", () => {
-    const base = { importado: true, conferido: false, agendas: 2, ramais: 0, webhooks: 3, automacoes: false, google: false, whatsapp: false, paineis: false, manual: { estrutura: true } };
+    const base = { importado: true, conferido: false, agendas: 2, ramais: 0, webhooks: 1, webhooksTotal: 1, automacoes: false, google: false, whatsapp: false, paineis: false, manual: { estrutura: true } };
     const p = viradaPassos(base);
     const por = Object.fromEntries(p.map((x) => [x.key, x]));
     expect(p[0].key).toBe("estrutura");
@@ -146,5 +146,19 @@ describe("Relatório de pré-vendas", () => {
     expect(periodoPreVendas("30d", "2026-12-15").from).toBe("2026-11-16");
     expect(taxa(5, 8)).toBe("63%");
     expect(taxa(0, 0)).toBe("-");
+  });
+});
+
+describe("Webhooks em uso", () => {
+  it("lista só as chaves das automações ligadas e some o passo da virada quando não há nenhuma", () => {
+    const auts = [
+      { name: "Agendador", enabled: true, actions: [{ type: "webhook", setting: "webhook_agendador" }] },
+      { name: "Ganho", enabled: false, actions: [{ type: "webhook", setting: "webhook_novo_cliente" }] },
+      { name: "Tarefa", enabled: true, actions: [{ type: "create_activity" }] },
+    ];
+    expect(webhooksEmUso(auts)).toEqual([{ key: "webhook_agendador", label: "Agendador" }]);
+    const base = { importado: false, conferido: false, agendas: 0, ramais: 0, webhooks: 0, automacoes: false, google: false, whatsapp: false, paineis: false, manual: {} };
+    expect(viradaPassos({ ...base, webhooksTotal: 0 }).some((p) => p.key === "webhooks")).toBe(false);
+    expect(viradaPassos({ ...base, webhooksTotal: 2 }).some((p) => p.key === "webhooks")).toBe(true);
   });
 });

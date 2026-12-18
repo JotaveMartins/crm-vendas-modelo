@@ -353,8 +353,21 @@ export function describeTrigger(t: { event: string; field?: string; to?: string 
   }
 }
 
+/** Webhooks (chaves de crm_settings) que as automações ligadas usam, com o nome das automações. */
+export function webhooksEmUso(automacoes: { name: string; enabled: boolean; actions: unknown }[]): { key: string; label: string }[] {
+  const por = new Map<string, string[]>();
+  for (const a of automacoes) {
+    if (!a.enabled || !Array.isArray(a.actions)) continue;
+    for (const act of a.actions as { type?: string; setting?: string }[]) {
+      if (act?.type !== "webhook" || !act.setting) continue;
+      por.set(act.setting, [...(por.get(act.setting) ?? []), a.name]);
+    }
+  }
+  return [...por].map(([key, nomes]) => ({ key, label: [...new Set(nomes)].join(", ") }));
+}
+
 export type ViradaEstado = {
-  importado: boolean; conferido: boolean; agendas: number; ramais: number; webhooks: number;
+  importado: boolean; conferido: boolean; agendas: number; ramais: number; webhooks: number; webhooksTotal?: number;
   automacoes: boolean; google: boolean; whatsapp: boolean; paineis: boolean; manual: Record<string, boolean>;
 };
 export type ViradaPasso = { key: string; titulo: string; detalhe: string; auto: boolean; feito: boolean; opcional?: boolean; link?: string };
@@ -374,7 +387,9 @@ export function viradaPassos(e: ViradaEstado): ViradaPasso[] {
     a("agendas", "Agendas Google conectadas", `${e.agendas} agenda(s) conectada(s). Cada vendedor conecta a sua em Configurações.`, e.agendas > 0, { opcional: true }),
     a("ramais", "Ramais da API4com salvos", `${e.ramais} ramal(is) salvo(s).`, e.ramais > 0, { opcional: true }),
     m("api4com", "Webhook da API4com cadastrado", "Configurações > Integrações > Cadastrar webhook do CRM. Faça uma ligação de teste.", { opcional: true, link: "/vendas/configuracoes" }),
-    a("webhooks", "Webhooks preenchidos", `${e.webhooks} de 3 (negócio ganho, contrato enviado e agendador).`, e.webhooks === 3, { opcional: true, link: "/vendas/configuracoes" }),
+    ...((e.webhooksTotal ?? 0) > 0
+      ? [a("webhooks", "Webhooks preenchidos", `${e.webhooks} de ${e.webhooksTotal} usados pelas automações ligadas.`, e.webhooks >= (e.webhooksTotal ?? 0), { opcional: true, link: "/vendas/configuracoes" })]
+      : []),
     m("ultima_importacao", "Última importação", "Logo antes de desligar o Pipedrive, rode Atualizar do Pipedrive de novo."),
     m("pipedrive_off", "Desligar as automações do Pipedrive", "No Pipedrive, desativar as automações que foram recriadas aqui."),
     a("automacoes", "Ligar as automações do CRM", "Configurações > Geral e virada.", e.automacoes, { link: "/vendas/configuracoes" }),

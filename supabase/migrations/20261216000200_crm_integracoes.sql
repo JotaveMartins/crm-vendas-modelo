@@ -431,9 +431,9 @@ BEGIN
   RETURN jsonb_build_object('person_id', pid, 'deal_id', did, 'created', created);
 END;
 $$;
--- ===== Webhook do Agendador: automação nova, ligada ao evento "reunião criada pelo Agendador". =====
+-- ===== Webhook do Agendador: automação que avisa o n8n quando o Agendador marca reunião. Nasce desligada; ligar só se o cliente usar. =====
 INSERT INTO public.crm_automations (slug, name, group_name, position, enabled, trigger, conditions, actions)
-VALUES ('wh-agendador', 'Reunião marcada pelo Agendador (webhook)', 'Integrações', 300, true,
+VALUES ('wh-agendador', 'Reunião marcada pelo Agendador (webhook)', 'Integrações', 300, false,
   '{"event": "activity_created"}'::jsonb,
   '[{"field": "activity.source", "op": "eq", "value": "agendador"}]'::jsonb,
   '[{"type": "webhook", "setting": "webhook_agendador", "payload": {"negocio_id": "{{id}}", "nome": "{{person.name}}", "telefone": "{{person.phone}}", "email": "{{person.email}}", "data_reuniao": "{{f.data_reuniao}}", "horario_reuniao": "{{f.horario_reuniao}}", "etapa": "{{stage_name}}"}}]'::jsonb)

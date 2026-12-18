@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Circle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { crm, useCrmMeta, useCrmSettings } from "@/hooks/useCrm";
+import { crm, useCrmMeta, useCrmSettings, useCrmWebhooksEmUso } from "@/hooks/useCrm";
 import { invokeFn, useGoogleStatus } from "@/hooks/useCrmIntegracoes";
 import { cn } from "@/lib/utils";
 import { viradaPassos, type ViradaEstado } from "@/lib/crm";
@@ -26,6 +26,7 @@ export default function VendasVirada() {
   const qc = useQueryClient();
   const { data: meta } = useCrmMeta();
   const { data: settings } = useCrmSettings();
+  const { data: webhooksUsados = [] } = useCrmWebhooksEmUso();
   const { data: google } = useGoogleStatus();
   const [conf, setConf] = useState<Conferencia | null>(null);
   const [conferindo, setConferindo] = useState(false);
@@ -88,7 +89,8 @@ export default function VendasVirada() {
     conferido: diferencas === 0,
     agendas: google?.length ?? 0,
     ramais: t?.ramais ?? 0,
-    webhooks: ["webhook_novo_cliente", "webhook_contrato_enviado", "webhook_agendador"].filter((k) => String(settings?.[k] ?? "").startsWith("http")).length,
+    webhooks: webhooksUsados.filter(({ key }) => String(settings?.[key] ?? "").startsWith("http")).length,
+    webhooksTotal: webhooksUsados.length,
     automacoes: settings?.automacoes_ativas === true,
     google: settings?.google_agenda_ativa === true,
     whatsapp: settings?.whatsapp_envio_ativo === true,

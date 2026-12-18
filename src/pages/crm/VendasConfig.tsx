@@ -19,7 +19,7 @@ import { Download, Plus, Settings2, Trash2 } from "lucide-react";
 import { PersonalizarCampos } from "@/components/crm/PersonalizarCampos";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { crm, useCrmMeta, useCrmSettings } from "@/hooks/useCrm";
+import { crm, useCrmMeta, useCrmSettings, useCrmWebhooksEmUso } from "@/hooks/useCrm";
 import { LABEL_COLORS, type CrmField, type CrmPipeline, type CrmStage } from "@/lib/crm";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +48,7 @@ export default function VendasConfig() {
   }, [params, setParams, qc]);
   const refresh = () => { qc.invalidateQueries({ queryKey: ["crm"] }); };
 
+  const { data: webhooks = [] } = useCrmWebhooksEmUso();
   const setSetting = async (key: string, value: unknown) => {
     const { error } = await crm.from("crm_settings").upsert({ key, value, updated_at: new Date().toISOString() });
     if (error) toast.error(error.message); else { toast.success("Salvo"); refresh(); }
@@ -194,15 +195,17 @@ export default function VendasConfig() {
                 </label>
               </CardContent>
             </Card>
+            {webhooks.length > 0 && (
             <Card>
               <CardHeader><CardTitle className="text-base">Webhooks do n8n</CardTitle>
-                <CardDescription>Endereços chamados pelas automações (ex.: n8n). Vazio = não envia (fica registrado na fila).</CardDescription></CardHeader>
+                <CardDescription>Endereços chamados pelas automações ligadas (ex.: n8n). Vazio = não envia (fica registrado na fila).</CardDescription></CardHeader>
               <CardContent className="space-y-3">
-                {[["webhook_novo_cliente", "Negócio ganho"], ["webhook_contrato_enviado", "Contrato enviado"], ["webhook_agendador", "Agendador de reuniões"]].map(([k, l]) => (
-                  <UrlSetting key={k} label={l} value={String(settings?.[k] ?? "")} onSave={(v) => setSetting(k, v)} />
+                {webhooks.map(({ key, label }) => (
+                  <UrlSetting key={key} label={label} value={String(settings?.[key] ?? "")} onSave={(v) => setSetting(key, v)} />
                 ))}
               </CardContent>
             </Card>
+            )}
           </TabsContent>
 
           <TabsContent value="etapas" className="space-y-4">
