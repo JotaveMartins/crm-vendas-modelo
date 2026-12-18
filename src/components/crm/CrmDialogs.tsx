@@ -12,7 +12,7 @@ import { ActivityForm } from "@/components/crm/ActivityForm";
 import { crm, useCrmInvalidate, useCrmMeta, useCrmPeople, useSaveActivity } from "@/hooks/useCrm";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ACTIVITY_TYPES, OUTCOMES, hojeSP, htmlToText, missingRequired, type CrmActivity, type CrmActivityType } from "@/lib/crm";
+import { ACTIVITY_TYPES, OUTCOMES, emailLink, hojeSP, htmlToText, type ProgramaEmail, missingRequired, type CrmActivity, type CrmActivityType } from "@/lib/crm";
 
 /** Novo negócio, com pessoa nova ou existente. */
 export function NewDealDialog({ open, onOpenChange, pipelineId, stageId, pessoa }: {
@@ -242,6 +242,43 @@ export function LostDialog({ open, onOpenChange, onConfirm, campos = [], emMassa
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
           <Button variant="destructive" disabled={!reason} onClick={confirmar}>Perdido</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Escreve um e-mail no Gmail, no Outlook ou no programa padrão e registra o envio como atividade concluída do negócio. */
+export function EmailDialog({ open, onOpenChange, dealId, personId, para }: {
+  open: boolean; onOpenChange: (v: boolean) => void; dealId: number; personId: number | null; para: string;
+}) {
+  const save = useSaveActivity();
+  const [dest, setDest] = useState(para);
+  const [assunto, setAssunto] = useState("");
+  const [corpo, setCorpo] = useState("");
+  useEffect(() => { if (open) { setDest(para); setAssunto(""); setCorpo(""); } }, [open, para]);
+  const abrir = (programa: ProgramaEmail) => {
+    if (!dest.includes("@")) { toast.error("Informe um e-mail válido"); return; }
+    window.open(emailLink(programa, dest.trim(), assunto, corpo), programa === "padrao" ? "_self" : "_blank", "noopener");
+    save.mutate({
+      deal_id: dealId, person_id: personId, type: "email", done: true, done_at: new Date().toISOString(), due_date: hojeSP(),
+      subject: `E-mail: ${assunto || "(sem assunto)"}`, note: [`Para: ${dest.trim()}`, corpo].filter(Boolean).join("\n\n"),
+    }, { onSuccess: () => { toast.success("E-mail registrado no negócio"); onOpenChange(false); } });
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader><DialogTitle>Enviar e-mail</DialogTitle></DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1"><Label>Para</Label><Input value={dest} onChange={(e) => setDest(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Assunto</Label><Input value={assunto} onChange={(e) => setAssunto(e.target.value)} /></div>
+          <div className="space-y-1"><Label>Mensagem</Label><Textarea rows={8} value={corpo} onChange={(e) => setCorpo(e.target.value)} /></div>
+          <p className="text-xs text-muted-foreground">O e-mail abre pronto no seu programa; é lá que você confere e envia. O CRM guarda o registro no histórico do negócio.</p>
+        </div>
+        <DialogFooter className="flex-wrap gap-2 sm:justify-start">
+          <Button onClick={() => abrir("gmail")} disabled={save.isPending}>Abrir no Gmail</Button>
+          <Button variant="outline" onClick={() => abrir("outlook")} disabled={save.isPending}>Abrir no Outlook</Button>
+          <Button variant="ghost" onClick={() => abrir("padrao")} disabled={save.isPending}>Programa do computador</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

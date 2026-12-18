@@ -9,7 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ArrowLeft, ChevronDown, Search, CalendarPlus, MessageCircle, Phone, Plus, StickyNote, Trash2, ArrowRightLeft, Trophy, XCircle, Pencil, Settings2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, Search, CalendarPlus, MessageCircle, Phone, Plus, StickyNote, Trash2, ArrowRightLeft, Trophy, XCircle, Pencil, Settings2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { InlineField } from "@/components/crm/FieldInput";
 import { LabelPicker } from "@/components/crm/LabelPicker";
@@ -17,7 +17,7 @@ import { lembrarNegocio } from "@/components/crm/CrmBusca";
 import { ActivityItem } from "@/components/crm/ActivityItem";
 import { WhatsappConversa } from "@/components/crm/WhatsappConversa";
 import { NotaCard } from "@/components/crm/NotaCard";
-import { ActivityDialog, LostDialog, RequiredDialog } from "@/components/crm/CrmDialogs";
+import { ActivityDialog, EmailDialog, LostDialog, RequiredDialog } from "@/components/crm/CrmDialogs";
 import { crm, salvarComObrigatorios, setDealField, useAddNote, useCrmDeal, useCrmInvalidate, useCrmMeta, useCrmTimeline, useToggleActivity, useUpdateDeal } from "@/hooks/useCrm";
 import { useAuth } from "@/contexts/AuthContext";
 import { PersonalizarCampos } from "@/components/crm/PersonalizarCampos";
@@ -42,6 +42,7 @@ export default function VendasNegocio() {
   const [nota, setNota] = useState("");
   const [atividade, setAtividade] = useState<{ open: boolean; activity?: CrmActivity | null }>({ open: false });
   const [perder, setPerder] = useState(false);
+  const [emailAberto, setEmailAberto] = useState(false);
   const [obrig, setObrig] = useState<{ titulo: string; botao: string; keys: string[]; patch: Record<string, unknown> } | null>(null);
   const [preencherAberto, setPreencherAberto] = useState(true);
   const [editTitle, setEditTitle] = useState<string | null>(null);
@@ -240,7 +241,15 @@ export default function VendasNegocio() {
                       </div>
                     )}
                   </div>
-                  <InlineField label="E-mail" field={{ type: "email", options: [], label: "E-mail" }} value={person.email} onCommit={(v) => salvarPessoa({ email: v })} />
+                  <div className="relative">
+                    <InlineField label="E-mail" field={{ type: "email", options: [], label: "E-mail" }} value={person.email} onCommit={(v) => salvarPessoa({ email: v })} />
+                    {person.email && (
+                      <div className="absolute right-6 top-1/2 flex -translate-y-1/2">
+                        <Button size="icon" variant="ghost" className="h-6 w-6 text-amber-500" title="Enviar e-mail" onClick={() => setEmailAberto(true)}><Mail className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    )}
+                  </div>
+                  <EmailDialog open={emailAberto} onOpenChange={setEmailAberto} dealId={deal.id} personId={person.id} para={person.email ?? ""} />
                   <Link to={`/vendas/pessoa/${person.id}`} className="mt-1 inline-block text-[13px] text-primary hover:underline">Abrir pessoa e todos os negócios dela</Link>
                 </>
               ) : <p className="py-1 text-[13px] text-muted-foreground">Sem pessoa vinculada.</p>}

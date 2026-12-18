@@ -227,6 +227,17 @@ export function whatsappLink(phone: string | null | undefined, text?: string): s
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 }
 
+export type ProgramaEmail = "gmail" | "outlook" | "padrao";
+
+/** Link que abre a tela de novo e-mail já preenchida, no Gmail, no Outlook ou no programa padrão do computador. */
+export function emailLink(programa: ProgramaEmail, para: string, assunto = "", corpo = ""): string {
+  const e = encodeURIComponent;
+  if (programa === "gmail") return `https://mail.google.com/mail/?view=cm&fs=1&to=${e(para)}&su=${e(assunto)}&body=${e(corpo)}`;
+  if (programa === "outlook") return `https://outlook.office.com/mail/deeplink/compose?to=${e(para)}&subject=${e(assunto)}&body=${e(corpo)}`;
+  const q = [assunto && `subject=${e(assunto)}`, corpo && `body=${e(corpo)}`].filter(Boolean).join("&");
+  return `mailto:${para}${q ? `?${q}` : ""}`;
+}
+
 export type ActivityBucket = "atrasadas" | "hoje" | "amanha" | "proximas" | "sem_data";
 export function activityBucket(a: Pick<CrmActivity, "due_date">, today: string): ActivityBucket {
   if (!a.due_date) return "sem_data";
