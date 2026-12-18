@@ -214,6 +214,23 @@ export function useSaveActivity() {
   });
 }
 
+/** Apaga a atividade (vai para a lixeira com deleted_at). Se for reunião no Google Agenda, o evento sai da agenda também. */
+export function useDeleteActivity() {
+  const inv = useCrmInvalidate();
+  return useMutation({
+    mutationFn: async (a: Pick<CrmActivity, "id" | "deal_id" | "type" | "google_event_id">) => {
+      const { error } = await crm.from("crm_activities").update({ deleted_at: new Date().toISOString() }).eq("id", a.id);
+      if (error) throw error;
+      if (a.type === "meeting" || a.google_event_id) {
+        void supabase.functions.invoke("crm-worker", { body: {} }).catch(() => null);
+      }
+      return a.deal_id ?? null;
+    },
+    onSuccess: (dealId) => inv(dealId),
+    onError: fail,
+  });
+}
+
 export function useToggleActivity() {
   const inv = useCrmInvalidate();
   return useMutation({

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import DatePickerField from "@/components/DatePickerField";
 import { useQuery } from "@tanstack/react-query";
-import { Briefcase, CheckSquare, Clock, Flag, Mail, MessageCircle, Phone, Users, Utensils, Video, X } from "lucide-react";
+import { Briefcase, CheckSquare, Clock, Flag, Mail, MessageCircle, Phone, Trash2, Users, Utensils, Video, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuth } from "@/contexts/AuthContext";
-import { crm, useCrmMeta, useSaveActivity } from "@/hooks/useCrm";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { crm, useCrmMeta, useDeleteActivity, useSaveActivity } from "@/hooks/useCrm";
 import { cn } from "@/lib/utils";
 import { ACTIVITY_TYPES, OUTCOMES, hojeSP, htmlToText, type CrmActivity, type CrmActivityType } from "@/lib/crm";
 
@@ -96,6 +97,8 @@ export function ActivityForm({ dealId, personId, activity, onDone, onCancel, com
   inicial?: { date?: string; time?: string } | null;
 }) {
   const save = useSaveActivity();
+  const apagar = useDeleteActivity();
+  const [confirmarApagar, setConfirmarApagar] = useState(false);
   const { user } = useAuth();
   const { data: meta } = useCrmMeta();
   const hoje = hojeSP();
@@ -228,11 +231,36 @@ export function ActivityForm({ dealId, personId, activity, onDone, onCancel, com
             </Select>
           )}
           <div className="ml-auto flex gap-2">
+            {activity && (
+              <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirmarApagar(true)} disabled={apagar.isPending}>
+                <Trash2 className="mr-1 h-4 w-4" />Apagar
+              </Button>
+            )}
             {onCancel && <Button variant="outline" onClick={() => { limpar(); onCancel(); }}>Cancelar</Button>}
             <Button onClick={salvar} disabled={save.isPending}>{save.isPending ? "Salvando..." : "Salvar"}</Button>
           </div>
         </div>
       </div>
+      {activity && (
+        <AlertDialog open={confirmarApagar} onOpenChange={setConfirmarApagar}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Apagar {activity.type === "meeting" ? "reunião" : "atividade"}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                "{activity.subject}" sai do negócio e da agenda.
+                {activity.google_event_id && !String(activity.google_event_id).startsWith("ext:") ? " O evento também é removido do Google Agenda e os convidados recebem o cancelamento." : ""}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Voltar</AlertDialogCancel>
+              <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => apagar.mutate(activity, { onSuccess: () => { toast.success(activity.type === "meeting" ? "Reunião apagada." : "Atividade apagada."); onDone?.(); } })}>
+                Apagar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
       {!compacto && (
         <div className="rounded-lg border bg-card/60 p-2">
           <p className="mb-2 text-[12px] font-medium text-slate-300">
